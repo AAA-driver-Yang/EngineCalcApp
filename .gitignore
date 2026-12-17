@@ -1,0 +1,28 @@
+# ---------- Python 缓存 ----------
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ---------- PyInstaller 构建中间物 ----------
+build/
+dist/
+release/*.zip
+*.spec.bak
+
+# ---------- 运行截图 / 临时 / 调试产物 ----------
+out/
+_debug/
+tmp/
+tmpgbx_*/
+.dsh-office-preview/
+
+# ---------- 第三方轮子 / 参考 PDF / 提取文本（体积大，不入库） ----------
+_vendor/
+refs/
+book*.txt
+course.txt
+热力计算-教材.pdf
+发动机原理课设报告-示例.pdf
+
+# ---------- 旧版来源压缩包 ----------
+*.zip
