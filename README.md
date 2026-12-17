@@ -1,160 +1,115 @@
-# 发动机原理课程设计 —— 大涵道比双轴涡扇 + 单轴涡喷热力计算
+# EngineCalcApp · 发动机原理课程设计
 
-原始数据按任务书公式确定：B = 6.68、T₄.₅\* = 1801 K、H = 11.34 km，Ma₀ = 0.80；内涵流量 20 kg/s。
+用 Python 计算大涵道比双轴涡扇和单轴涡喷的热力性能。可在图形界面调整参数、查看各站位总温和总压，也可用命令行复算设计点、扫描非设计点并导出数据。适合课程设计、教材算例复核和趋势分析。
 
-设计点结果：推力 **27.39 kN**，耗油率 **0.06967 kg/(N·h)**，总增压比 **41.99**。
+[下载 Windows x64 版](https://github.com/AAA-driver-Yang/EngineCalcApp/releases/download/1.1.0/EngineCalcApp-v1.1.0-win64.zip) · [发行说明](https://github.com/AAA-driver-Yang/EngineCalcApp/releases/tag/1.1.0) · [参数、公式与算例](docs/计算说明.md) · [MIT 许可](LICENSE)
 
-图形界面 v1.1 起分两个页签：**双轴涡扇**（大涵道比，分开/混合排气）与 **单轴涡喷**（教材 11.2 golden case，F=36 495 N）。
+## 先跑一次默认算例
 
-![双轴涡扇页](docs/ui_v11_turbofan.png)
-![单轴涡喷页](docs/ui_v11_turbojet.png)
+**Windows 用户**可下载上面的 v1.1.0 压缩包，完整解压后双击 `EngineCalcApp\EngineCalcApp.exe`。请保留同目录的 `_internal` 文件夹。GitHub 的 Source code 压缩包只含源码。可用 PowerShell 核对下载文件与 [SHA256SUMS.txt](release/SHA256SUMS.txt) 中的摘要。
 
-发行包：`release/EngineCalcApp-v1.1.0-win64.zip`（解压后双击 `EngineCalcApp/EngineCalcApp.exe`）。说明见 `release/RELEASE_NOTES.md` 与 `release/README.txt`。校验值见 `release/SHA256SUMS.txt`。
-
----
-
-## 快速开始
-
-**注意：PATH 上的 `python` 不是本项目用的解释器。** 依赖（matplotlib、python-docx）
-装在下面这个 Python 3.12 里：
-
-```
-PY=C:/Users/sistine/.dsh/dsh-runtimes/dsh-next-primary-runtime/dependencies/python/python.exe
+```powershell
+Get-FileHash .\EngineCalcApp-v1.1.0-win64.zip -Algorithm SHA256
 ```
 
-Windows 控制台要加 `PYTHONIOENCODING=utf-8`，否则中文输出是乱码。
+按 **Ctrl+1** 打开双轴涡扇页，选“分开排气”，按 **F5** 计算。再按 **Ctrl+2** 查看单轴涡喷教材算例。两页工况不同，表中的推力不宜直接用于机型优劣比较。
 
-```bash
-export PYTHONIOENCODING=utf-8
+| 默认算例 | 高度 / 马赫数 | 净推力 | 耗油率 kg/(N·h) | 复核量 |
+|---|---|---:|---:|---|
+| 双轴涡扇，分开排气 | 11.34 km / 0.80 | 27.39 kN | 0.06967 | 总增压比 41.99 |
+| 单轴涡喷，教材 11.2 | 0 km / 0 | 36.41 kN | 0.1028 | 喷口速度 542.6 m/s |
 
-# 设计点
-$PY cli.py design                 # 涡扇设计点，全部站位
-$PY cli.py design --config my.json   # 换一份配置算（参数全部来自 config/）
-$PY cli.py turbojet               # 涡喷设计点（教材 11.2 算例）
+涡扇结果是课程给定工况下的**设计点额定净推力**。涡喷教材印值为 36 495 N，程序计算约 36 411.6 N，相对偏差 −0.23%。
 
-# 非设计点
-$PY cli.py offdesign --h 11.34 --ma 0.8 --t45 1500
+![双轴涡扇参数、站位和性能明细](docs/ui_v11_turbofan.png)
 
-# 敏感性（六项）
-$PY cli.py sens
+<details>
+<summary>查看单轴涡喷界面和教材印值对照</summary>
 
-# 出图 + CSV（20 张图 + 9 个 CSV）
-$PY cli.py export
+![单轴涡喷界面](docs/ui_v11_turbojet.png)
 
-# 图形界面
-$PY gui.py
+</details>
 
-# 报告（26 页 docx）
-$PY report/gen_report.py
+## 从源码运行
+
+以下命令在仓库根目录的 Windows PowerShell 中执行。建议使用带 Tcl/Tk 的 Python 3.12 或 3.13。计算和 CSV 导出只用 Python 标准库，出图、截图和生成 Word 报告的依赖见 [requirements.txt](requirements.txt)。
+
+```powershell
+py -3 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+$env:PYTHONUTF8 = "1"
+& $py -m pip install -r requirements.txt
+& $py gui.py
 ```
 
-## 图形界面（v1.1）
+新开 PowerShell 窗口后，重新设置 `$py` 和 `$env:PYTHONUTF8` 即可。若未安装 `py` 启动器，第一行可用 `python -m venv .venv`。界面需要桌面环境，中文图表使用黑体、微软雅黑或宋体。
 
-```bash
-$PY gui.py
-$PY gui.py --tab turbojet        # 直接打开单轴涡喷页
+### 常用命令
+
+```powershell
+& $py cli.py design
+& $py cli.py turbojet
+& $py cli.py offdesign --h 11.34 --ma 0.8 --t45 1500
+& $py cli.py offdesign
+& $py cli.py sens
+& $py cli.py export
+& $py scripts/gen_all_figs.py
 ```
 
-窗口顶部是两个**独立页签**：
-
-| 页签 | 内容 |
+| 入口 | 计算内容和输出 |
 |---|---|
-| 双轴涡扇 | 分开排气 / 混合排气；核心 18 个参数 + 可展开的「高级参数」（总压恢复、机械效率、飞机引气、功率提取等）；4 张结果卡（推力 / 耗油率 / 涵道比 / 总压比）；站位表；性能明细；提示区 |
-| 单轴涡喷 | 教材 11.2 设计点；13 个输入参数；4 张结果卡（推力 / 耗油率 / 单位推力 Fs / 喷口速度 V5）；教材印值对照表（5 项带偏差）；站位表（1-2-3-4-5 编号）；性能明细；导出结果 CSV |
+| `design` / `turbojet` | 在终端打印涡扇或涡喷设计点及站位参数 |
+| `offdesign` | 指定高度、马赫数或温度时计算单点，省略的量沿用设计点。三者都省略时输出节流、速度和高度特性 |
+| `sens` | 涵道比、燃烧室出口总温、压比组合、部件效率、引气五组敏感性 |
+| `export` | 向 `out/` 写入 9 个 CSV，包含设计点、敏感性和速度、高度特性 |
+| `scripts/gen_all_figs.py` | 按内置基准在 `out/figs/` 生成 24 张 PNG。界面“生成全部图”生成其中 20 张 |
 
-界面改进：
+**换一组参数**时，复制 [设计点配置.json](config/设计点配置.json)，修改副本中的实际数值，再运行以下命令。只改“最后两位”不会触发公式换算。
 
-- 窗口自适应当前屏幕（上限 1320×1020）；屏幕矮时自动收窄表格行数，不再切掉底部状态栏。
-- 左侧参数区可滚动，底部「计算设计点 (F5)」按钮常驻；参数分组成白底卡片，悬停有说明。
-- 结果卡从 3 张扩到 4 张（新增总压比；单轴涡喷页为 Fs / V5）。
-- 性能明细改为两列表格，并改用结果字典里真实存在的键（旧版写死的那批键早已改名，所以旧界面只能看到几条）。
-- 非法输入不再弹窗打断：出错的输入框标红，结果区上方给一行文字提示。
-- F5 = 计算当前页；Ctrl+1 / Ctrl+2 = 切换页签。
-
-无人值守验收参数：`--shot out/x.png`（配 `--tab turbofan|turbojet`）、`--selftest`（写 `out/selftest.log`）。
-
-## 测试
-
-```bash
-$PY -m unittest discover -s tests -p "test_*.py"
+```powershell
+Copy-Item .\config\设计点配置.json .\my.json
+# 编辑并保存 my.json 后运行
+& $py cli.py design --config .\my.json
+& $py cli.py offdesign --config .\my.json --t45 1500
 ```
 
-70 项，分六个文件：
+`--config` 只作用于本次 `design` 或 `offdesign`。独立运行 `sens`、`export` 和全量出图脚本使用内置基准。要导出调整后的方案，在涡扇页读取参数、按 F5 并确认计算成功，再点击导出。已有同名输出会被覆盖。
 
-| 文件 | 项数 | 标定对象 |
-|---|---|---|
-| `tests/test_golden_turbojet.py` | 15 | 教材 11.2 单轴涡喷算例（F=36 495 N） |
-| `tests/test_turbofan.py` | 16 | 教材 11.3 混排算例前五截面 + 守恒自洽 |
-| `tests/test_offdesign.py` | 18 | **非设计点回代设计点**（N̄=1、B 不变、F/sfc 逐位相同） |
-| `tests/test_mixing.py` | 6 | 混合排气 |
-| `tests/test_config.py` | 6 | 配置文件与代码默认值不漂移 |
-| `tests/test_gui_smoke.py` | 9 | 界面：双页签、涡喷 golden、改参数重算、非法输入、CSV 导出 |
+**Windows 发行包的输出位置**　v1.1.0 的涡扇批量导出目录是 `EngineCalcApp\_internal\out\`，图片在其 `figs\` 子目录。压缩包已带有 9 个基准 CSV。修改参数后请重新导出并核对 `01_设计点.csv` 中的推力，避免把随包数据当成新结果。
 
-`test_offdesign` 里那条回代测试是整个非设计点求解器最硬的证据：
-把设计点当作工况喂进求解器，它必须自己走回 N̄_LP = N̄_HP = 1、B = 6.68，
-且推力、耗油率、燃油流量与设计点完全一致。
+**版本差异**　当前源码支持涡扇页和命令行互读分组及平铺 JSON，非设计点命令会显示求解警告。已发布的 v1.1.0 保持原有行为，建议用同一版本的界面保存和读取参数。
 
-## 目录
+## 结果怎么读
 
-```
-config/          设计点配置（JSON，改这里就改全项目的数）
-engine/          计算核
-  gases.py       工质物性（cp、γ、Hu）——注意 R 是 287 J，cp 是 1.005 kJ，别混
-  atmos.py       标准大气（11 km 以上走同温层公式）
-  gasdynamics.py 一维等熵流函数 q(λ)、f(λ)、π_cr、K
-  nozzle.py      喷管（壅塞判据 + 亚临界反解 λ）
-  turbojet.py    单轴涡喷设计点（教材 11.2 口径）
-  turbofan.py    双轴涡扇设计点（教材 11.3 口径）
-  offdesign.py   非设计点求解器（双轴功率平衡 + 三大壅塞约束）
-  sensitivity.py 六项敏感性扫描
-  config.py      加载 config/*.json → 计算核吃的参数字典
-plots/           20 张图（figures_core 1~10，figures_extra 11~20）
-report/          报告生成脚本、报告 docx、答辩要点
-tests/           70 项单元测试（含 9 项界面冒烟）
-gui.py           图形界面：双页签（双轴涡扇 / 单轴涡喷）
-docs/            界面截图（v1.1）
-release/         发行说明与发行 zip（zip 不入 git，见 release/RELEASE_NOTES.md）
-out/figs/        图片输出
-out/*.csv       数据输出（9 个）
-决策记录.md       所有设计决定的权威记录（有分歧以它为准）
-课程设计计划.md    执行计划与教材公式索引
+- 涡扇默认内涵空气流量为 20 kg/s，外涵为 133.6 kg/s，总流量为 153.6 kg/s。`F` 已扣除进口动量，`Fs_总` 按总空气流量计算。
+- 比较同一台发动机不同油门时用 `offdesign`。`sens` 中的温度扫描会重新确定喷口面积，代表一组不同设计方案。
+- 非设计点采用简化部件特性。深度节流可能在收敛后仍触发堵塞或转速警告。无警告仅表示通过程序内的检查，不能据此确定实机运行边界。
+- 混合排气只作设计点方案对比。涡喷仅支持设计点。更多内容见[计算说明](docs/计算说明.md)。
+
+## 验证与打包
+
+```powershell
+& $py -m unittest discover -s tests -p "test_*.py"
+& $py scripts/selfcheck.py
 ```
 
-## 参数放哪儿
+测试覆盖教材算例、设计点守恒、非设计点回代、混合排气、参数读取、命令行和界面。没有可用桌面时界面用例可能跳过，请查看测试输出中的 `skipped`。回代可以验证求解器在基准点的一致性，实机精度仍需独立数据验证。
 
-所有设计点参数都在 `config/设计点配置.json`，JSON 里按「飞行条件 / 流量 / 循环参数 /
-总压恢复 / 部件效率 / 冷却与引气」分组，下划线开头的键是给人看的注释，读的时候跳过。
+如需在 Windows 上自行打包，可在同一虚拟环境运行以下命令。产物位于 `dist/EngineCalcApp/`，分发时保留整个目录。
 
-```bash
-$PY engine/config.py                                  # 打印当前配置
-$PY cli.py design --config config/设计点配置.json       # 用指定配置算
+```powershell
+& $py -m pip install pyinstaller
+& $py -m PyInstaller EngineCalcApp.spec
 ```
 
-`tests/test_config.py` 会逐个比对配置文件与 `engine/turbofan.py` 的 `DEFAULT`，
-两边只要有一处不一致就报错——这是避免「看得是 6.68、算的是别的」的保险。
+## 仓库导航
 
-## 三条必须守住的口径
+| 目录 | 用途 |
+|---|---|
+| [engine](engine/) | 大气、热物性、喷管、涡扇与涡喷循环、混合排气和非设计点求解 |
+| [config](config/) · [tests](tests/) | 基准参数及回归测试 |
+| [plots](plots/) · [scripts](scripts/) | 绘图、批量生成和校验脚本 |
+| [report](report/) | 报告脚本与不同阶段的报告存档。[另存报告的方法](docs/计算说明.md#生成报告) |
+| [release](release/) | v1.1.0 使用说明、版本记录和压缩包校验值 |
 
-1. **推力是毛推力**，含压力项：`F = qm_g·V₅ + (p₅−p₀)·A₅ − qm·V₀`。
-   漏掉压力项会低 25~30%。
-2. **耗油率要扣引气**：`sfc = 3600·f·(1−v_col)/F_s`。引气被抽走冷涡轮，
-   带走热量但不产生推力。不扣会差 11%。
-3. **燃气段 γ = 1.33**，不是 1.4。喷管临界压比 1.8506（空气是 1.8929）。
-
-## 已知局限
-
-- **深度节流超出模型能力**：低空低速 + T₄.₅\* < 1300 K 时，简化模型会解出高压转子
-  物理转速超 108% 的解。这是数学分支不是物理解（真实发动机靠放气、可调静子维持稳定）。
-  程序里有物理有效性检查，遇到直接报错而不是返回假数。
-- **没有真实部件特性图**：流量-压比-效率关系用「无量纲流量 ∝ N̄^m、压比 ∝ N̄^n」
-  这套经验幂律，指数按同类发动机调。有真图会更准。
-- **没有做混合排气定量对比**：混合室等压混合需要单独建模，加权平均会算错。
-- **不含雷诺数效应、叶尖间隙、二次流。**
-
-## 教材口径的两个坑
-
-- 教材 11.2（涡喷）站位是 0-1-2-3-4-5，`T₃*` 是**涡轮进口**；
-  教材 11.3（涡扇）站位是 0-2-22-13-3-4-45-4a-5-4c-6，`T₃*` 是**压气机出口**。
-  同一个符号在不同节意思不同。
-- 教材 11.3 自身有两处印刷矛盾：印的 f=0.0358 用它自己的公式反算是 0.0318；
-  印的 T₄.₅=1477.77 K 反算是 1462 K。已写成测试钉住，防止有人拿书上的数来"修"代码。
+项目代码采用 [MIT 许可证](LICENSE)。引用教材、课程材料或第三方数据时请注明各自来源。

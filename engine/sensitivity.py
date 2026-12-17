@@ -219,7 +219,7 @@ def _nan_row(**kw) -> dict:
     """不可行工况的统一占位行（画图时按 NaN 断开，不要连成假的连续曲线）"""
     base = {"F": float("nan"), "Fs": float("nan"), "sfc": float("nan"),
             "B": float("nan"), "N_LP": float("nan"), "N_HP": float("nan"),
-            "可行": 0}
+            "可行": 0, "警告": "求解失败"}
     base.update(kw)
     return base
 
@@ -250,7 +250,7 @@ def sweep_Ma(ma_list=None, t45: float | None = None, cfg: dict | None = None) ->
             "sfc": r["性能"]["sfc"],
             "B": r["性能"]["涵道比"],
             "N_LP": r["解"]["N̄_LP"], "N_HP": r["解"]["N̄_HP"],
-            "可行": 1,
+            "可行": 1, "警告": "、".join(r["警告"]),
         })
     return rows
 
@@ -278,7 +278,7 @@ def sweep_H(h_list=None, ma: float | None = None, t45: float | None = None,
             "sfc": r["性能"]["sfc"],
             "B": r["性能"]["涵道比"],
             "N_LP": r["解"]["N̄_LP"], "N_HP": r["解"]["N̄_HP"],
-            "可行": 1,
+            "可行": 1, "警告": "、".join(r["警告"]),
         })
     return rows
 

@@ -286,7 +286,7 @@ def solve(design: dict, H: float, Ma0: float, t45: float,
             nz_b = nozzle.exit_flow(s["p13"], s["t13"], pa, g_air, 1.0)
             r3 = (nz_b["V"] - nz_c["V"]) / max(nz_c["V"], 1.0)
         elif fixed_bpr:
-            # JetForge 口径（D:\KSP FEAT\JetForge\proto\offdesign.py:595）：
+            # JetForge 固定涵道比口径：
             # 涵道比锁定设计值，外涵喷口面积不再参与闭合，退化成导出量。
             #
             # 代价是「外涵喷口面积守恒」这条约束被放弃——物理上等价于外涵喷口面积
@@ -519,8 +519,11 @@ def solve(design: dict, H: float, Ma0: float, t45: float,
                 best = (bx, br)
         if debug and best is not None:
             print(f"[debug] 网格兜底精化：残差 {best[1]:.3e} @ {['%.3f' % v for v in best[0]]}")
-        if best is not None and best[1] < 1e-6 and _plausible(best[0]):
-            sol = (best[0], residual(best[0])[0])
+        if best is not None and best[1] < 1e-6:
+            ok, warns = _plausible(best[0])
+            if ok:
+                sol = (best[0], residual(best[0])[0])
+                sol_warns = warns
 
     if sol is None:
         raise RuntimeError(

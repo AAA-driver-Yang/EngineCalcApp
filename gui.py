@@ -32,7 +32,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import filedialog, messagebox, ttk
 
-from engine import offdesign, turbofan, turbojet
+from engine import config, offdesign, turbofan, turbojet
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 
@@ -84,7 +84,7 @@ FIELDS_ADVANCED = [
         ("sigma_b", "燃烧室", "-"),
         ("sigma_bypass", "外涵道", "-"),
         ("sigma_e_core", "内涵尾喷管", "-"),
-        ("sigma_e_bypass", "外涵尾喷管", "-"),
+        ("sigma_e_bypass", "外涵尾喷管（预留）", "-"),
     ]),
     ("其他效率与引气", [
         ("eta_b", "燃烧室效率", "-"),
@@ -140,7 +140,7 @@ TF_TIPS = {
     "sigma_b": "燃烧室总压恢复系数。",
     "sigma_bypass": "外涵道总压恢复系数。",
     "sigma_e_core": "内涵尾喷管总压恢复系数。",
-    "sigma_e_bypass": "外涵尾喷管总压恢复系数。",
+    "sigma_e_bypass": "兼容旧配置的预留项。外涵损失已由外涵道系数统一计入，修改此项不影响结果。",
     "eta_b": "燃烧室效率。",
     "eta_mhp": "高压轴机械效率。",
     "eta_mlp": "低压轴机械效率。",
@@ -587,21 +587,15 @@ class TurboFanTab(ttk.Frame):
         p = filedialog.askopenfilename(filetypes=[("JSON", "*.json")])
         if not p:
             return
-        with open(p, encoding="utf-8") as fh:
-            cfg = json.load(fh)
-        hit = 0
-        for k, v in cfg.items():
-            if k in self.vars:
-                self.vars[k].set(str(v))
-                hit += 1
-            elif k in self.flag_vars:
-                self.flag_vars[k].set(bool(v))
-                hit += 1
-        if not hit:
-            self._fail("这个 JSON 里没有能识别的涡扇参数")
+        try:
+            cfg = config.load_turbofan(p)
+        except (ValueError, OSError) as exc:
+            self._fail(f"读取涡扇参数失败：{exc}")
             return
+        self.apply_params(cfg)
         self.recompute()
-        self._status("已读入参数：%s（%d 项）" % (os.path.basename(p), hit))
+        if not self.note.cget("text"):
+            self._status("已读入参数：%s（%d 项）" % (os.path.basename(p), len(cfg)))
 
     def apply_params(self, cfg):
         for k, v in cfg.items():
@@ -653,8 +647,8 @@ class TurboFanTab(ttk.Frame):
             self._fail(str(exc))
             return
         try:
-            turbofan.set_active_config(cfg)
             d = turbofan.design_point(cfg)
+            turbofan.set_active_config(cfg)
         except Exception as exc:
             self._fail("计算失败：%s" % exc)
             return

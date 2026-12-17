@@ -1,0 +1,5 @@
+# Charts, screenshots and report generation. The calculation CLI uses the standard library.
+numpy
+matplotlib
+Pillow
+python-docx

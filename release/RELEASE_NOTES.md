@@ -65,4 +65,4 @@ RELEASE_NOTES.txt     本文件
 
 - 单轴涡喷页只有设计点计算（engine/turbojet.py 目前也只有设计点）；没有非设计点。
 - 混合排气的非设计点仍未实现（与上版相同）。
-- 无数字签名；Windows SmartScreen 可能提示「未知发布者」，选择「仍要运行」即可。
+- 本版无数字签名。若 Windows 提示「未知发布者」，请核对[发行来源](https://github.com/AAA-driver-Yang/EngineCalcApp/releases/tag/1.1.0)和 [SHA-256 校验值](SHA256SUMS.txt)。

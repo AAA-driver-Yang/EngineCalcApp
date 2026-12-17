@@ -1,13 +1,6 @@
 """命令行入口
 
-用法（Windows 下记得用完整 python 路径，PATH 上那个 3.13 没装依赖）：
-
-    python cli.py design           # 涡扇设计点 + 全部站位
-    python cli.py turbojet         # 涡喷 golden case（教材 11.2 复现）
-    python cli.py offdesign        # 非设计点三组特性（速度/高度/节流）
-    python cli.py sens             # 六项敏感性
-    python cli.py export           # 全部结果导 CSV 到 out/
-    python cli.py all              # 上面全跑
+用法见 python cli.py --help 和 README.md。
 """
 
 import argparse
@@ -28,17 +21,21 @@ def _hdr(t):
 
 
 def _design(args):
-    """按 --config 指定的配置算设计点；不给配置就用模块内置默认值"""
-    cfgs = cfgmod.load(getattr(args, "config", None))
+    """优先使用指定文件，否则读取仓库配置。"""
+    cfgs = cfgmod.load_turbofan(args.config)
     if cfgs:
-        print(f"  配置：{getattr(args, 'config', None) or cfgmod.DEFAULT_CONFIG}"
+        print(f"  配置：{args.config or cfgmod.DEFAULT_CONFIG}"
               f"（覆盖 {len(cfgs)} 项）")
-    return turbofan.design_point(cfgs or None)
+    d = turbofan.design_point(cfgs or None)
+    for warning in d["警告"]:
+        print(f"  设计点警告：{warning}")
+    return d
 
 
 def cmd_design(args):
-    _hdr("涡扇设计点（设计点基准：B=6.68 / T45=1801 K / H=11.34 km / Ma=0.8）")
     r = _design(args)
+    c = r["输入"]
+    _hdr(f"涡扇设计点（B={c['B']:g} / T45={c['T45']:g} K / H={c['H']:g} km / Ma={c['Ma0']:g}）")
     print(turbofan._fmt(r["性能"]))
     print("\n站位参数：")
     labels = turbofan.STATION_LABELS
@@ -58,7 +55,7 @@ def cmd_turbojet(args):
     print("本码：F=%.1f N / Fs=%.1f / sfc=%.4f / V5=%.2f m/s"
           % (r["性能"]["F"], r["性能"]["Fs"], r["性能"]["sfc"],
              r["站位"]["V5"]))
-    print("偏差 0.22%，来源是教材把 T2*=607.3 K 圆整成 607 K，不是模型错误。")
+    print(f"相对教材印值的推力偏差：{r['性能']['F'] / 36495 - 1:+.2%}")
     return r
 
 
@@ -78,9 +75,11 @@ def cmd_offdesign(args):
         print("推力 %.2f kN   耗油率 %.5f kg/(N·h)   B=%.3f"
               % (r["性能"]["F"] / 1000, r["性能"]["sfc"], r["解"]["B"]))
         print("N_LP=%.4f  N_HP=%.4f" % (r["解"]["N̄_LP"], r["解"]["N̄_HP"]))
+        for warning in r["警告"]:
+            print(f"  非设计点警告：{warning}")
         return r
 
-    _hdr("非设计点特性")
+    _hdr("非设计点特性（节流表 F 单位为 kN，速度和高度表 F 单位为 N）")
 
     print("\n【节流特性】H=%.2f km, Ma=%.2f" % (c["H"], c["Ma0"]))
     rows = []
@@ -89,24 +88,24 @@ def cmd_offdesign(args):
         rows.append({"T45": t, "F": r["性能"]["F"] / 1000,
                      "Fs": r["性能"]["Fs"], "sfc": r["性能"]["sfc"],
                      "B": r["解"]["B"], "N_LP": r["解"]["N̄_LP"],
-                     "N_HP": r["解"]["N̄_HP"]})
-    sensitivity._table(rows, ["T45", "F", "Fs", "sfc", "B", "N_LP", "N_HP"],
+                     "N_HP": r["解"]["N̄_HP"], "警告": "、".join(r["警告"])})
+    sensitivity._table(rows, ["T45", "F", "Fs", "sfc", "B", "N_LP", "N_HP", "警告"],
                        {"T45": "%.0f", "F": "%.2f", "Fs": "%.2f", "sfc": "%.5f",
                         "B": "%.3f", "N_LP": "%.4f", "N_HP": "%.4f"})
 
-    r_ma = sensitivity.sweep_Ma(t45=c["T45"])
-    r_h = sensitivity.sweep_H(ma=c["Ma0"], t45=c["T45"])
-    sensitivity._table(r_ma, ["Ma", "F", "Fs", "sfc", "B"],
+    r_ma = sensitivity.sweep_Ma(cfg=c)
+    r_h = sensitivity.sweep_H(cfg=c)
+    sensitivity._table(r_ma, ["Ma", "F", "Fs", "sfc", "B", "警告"],
                        {"Ma": "%.2f", "F": "%.1f", "Fs": "%.2f", "sfc": "%.5f", "B": "%.3f"},
                        "【速度特性】")
-    sensitivity._table(r_h, ["H", "F", "Fs", "sfc", "B"],
+    sensitivity._table(r_h, ["H", "F", "Fs", "sfc", "B", "警告"],
                        {"H": "%.2f", "F": "%.1f", "Fs": "%.2f", "sfc": "%.5f", "B": "%.3f"},
                        "【高度特性】")
     return rows, r_ma, r_h
 
 
 def cmd_sens(args):
-    _hdr("六项敏感性分析")
+    _hdr("五组设计点敏感性分析")
     sensitivity._table(sensitivity.sweep_B(), ["B设定", "F", "Fs", "sfc", "OPR", "T4"],
                        {"B设定": "%.2f", "F": "%.1f", "Fs": "%.2f", "sfc": "%.5f",
                         "OPR": "%.2f", "T4": "%.1f"}, "【1】涵道比 B")
@@ -213,14 +212,17 @@ def main(argv=None):
     p_off.add_argument("--t45", type=float, help="燃烧室出口总温 K")
     p_off.add_argument("--config", help="配置文件路径")
     p_off.set_defaults(fn=cmd_offdesign)
-    sub.add_parser("sens", help="六项敏感性").set_defaults(fn=cmd_sens)
+    sub.add_parser("sens", help="五组设计点敏感性").set_defaults(fn=cmd_sens)
     sub.add_parser("export", help="导出 CSV").set_defaults(fn=cmd_export)
 
     a = p.parse_args(argv)
     if not getattr(a, "fn", None):
         p.print_help()
         return 1
-    a.fn(a)
+    try:
+        a.fn(a)
+    except (ValueError, OSError, RuntimeError) as exc:
+        p.error(str(exc))
     return 0
 
 

@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -81,6 +82,14 @@ class TestGui(unittest.TestCase):
         self.tf.recompute()
         self.assertIn("混合排气", self.tf.status_msg)
         self.tf.exhaust_mode.set("分开排气")
+
+    def test_turbofan_load_grouped_config(self):
+        self.tf.vars["qm"].set("25")
+        with patch.object(self.gui.filedialog, "askopenfilename",
+                          return_value=self.gui.config.DEFAULT_CONFIG):
+            self.tf.load_cfg()
+        self.assertEqual(float(self.tf.vars["qm"].get()), 20.0)
+        self.assertIn("已读入参数", self.tf.status_msg)
 
     def test_turbofan_bad_input_is_marked(self):
         self.tf.vars["qm"].set("不是数")
